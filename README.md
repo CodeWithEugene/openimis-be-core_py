@@ -174,10 +174,11 @@ the ledger runs in honest `local-chain` mode (tamper-evident DB hash chain).
 - **Kiswahili coverage is catalogue-based** — USSD/SMS/chatbot strings are translated via a message catalogue; clinical ICD-10 mapping currently matches English clinical text only.
 
 ## 🐛 Upstream bug fixed in this fork
-`InteractiveUser.id_for_audit` (`core/models/user.py`) returned the Python **built-in `id` function**
-instead of `self.id`, breaking any service that stamps `audit_user_id` from an `InteractiveUser`
-(e.g. `contribution.services.create_premium` → `ValidationError: "<built-in function id>" value must be an integer`).
-Fixed here; issue + PR to be raised against `openimis/openimis-be-core_py`.
+`InteractiveUser.id_for_audit` **and** `Officer.id_for_audit` (`core/models/user.py`) returned the
+Python **built-in `id` function** instead of `self.id`, breaking any service that stamps
+`audit_user_id` from those models (e.g. `contribution.services.create_premium` →
+`ValidationError: "<built-in function id>" value must be an integer`).
+Fixed here with regression tests — **draft PR upstream: [openimis/openimis-be-core_py#433](https://github.com/openimis/openimis-be-core_py/pull/433)**.
 
 ## Related hackathon repositories
 - **[openimis-dist_dkr fork](https://github.com/CodeWithEugene/openimis-dist_dkr)** — dev-mounts this module, persists ML deps in a named volume, exposes port 8000.
