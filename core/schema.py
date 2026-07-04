@@ -753,7 +753,10 @@ class ClaimAdminGQLType(DjangoObjectType):
         return queryset
 
 
-class Query(graphene.ObjectType):
+from core.meditrust.schema import MediTrustQuery, MediTrustMutation
+
+
+class Query(MediTrustQuery, graphene.ObjectType):
     module_configurations = graphene.List(
         ModuleConfigurationGQLType, validity=graphene.String(), layer=graphene.String()
     )
@@ -2192,7 +2195,7 @@ class GetCsrfTokenMutation(graphene.Mutation):
         return GetCsrfTokenMutation(csrf_token=csrf_token)
 
 
-class Mutation(graphene.ObjectType):
+class Mutation(MediTrustMutation, graphene.ObjectType):
     create_role = CreateRoleMutation.Field()
     update_role = UpdateRoleMutation.Field()
     delete_role = DeleteRoleMutation.Field()

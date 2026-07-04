@@ -5,6 +5,188 @@ It is a required module of [openimis-be_py](https://github.com/openimis/openimis
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
 [![CI](https://github.com/openimis/openimis-be-core_py/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/openimis/openimis-be-core_py/actions/workflows/ci.yml?query=branch%3Adevelop)
 
+---
+
+# 🛡️ MediTrust — Zero-Trust Health Financing Gateway (Hackathon Contribution)
+
+> Built for the **KeHIA × @iLabAfrica Digital Health Financing Hackathon 2026** (Strathmore University).
+> This fork extends openIMIS core with **MediTrust**, an integrated module for mobile premium payments,
+> participatory fraud prevention, AI claim pre-adjudication, and tamper-evident audit trails —
+> designed for Kenya's Universal Health Coverage (UHC) agenda.
+
+## The problems MediTrust solves
+
+| Pain point | MediTrust answer |
+| :--- | :--- |
+| **Ghost claims / billing leakage** — clinics bill treatments patients never received | Patients confirm every claim via **USSD (`*384#`)/SMS or the `@MediTrustClaimsBot` Telegram bot** (inline ✓/✗ buttons) the moment it is filed; responses feed a live **Provider Trust Score** |
+| **Premium collection gaps** — rural members travel to offices or trust cash agents | **M-PESA via Paystack**: idempotent HMAC-SHA512 webhooks create real openIMIS `Premium` records instantly |
+| **Slow, manual claim review** | **ImaraClaim** GradientBoosting classifier screens claims *before* adjudication, with **explainable reasons** (cost deviation %, duplicate dates, missing diagnoses) and ICD-10 mapping from clinical text |
+| **Audit trust deficit** — databases can be retro-edited | Every milestone is anchored in a **SHA-256 hash chain** (local tamper-evident ledger; optional Base Sepolia on-chain anchoring via `web3`) |
+| **Accessibility gaps** | **Chatbot assistant** (English/Kiswahili) for policy, claim, and ICD-10 lookups with screen-reader/TTS support; the USSD flow works on any feature phone |
+
+## What was added to this module
+
+```
+core/
+├── meditrust/                  # MediTrust engine (NEW)
+│   ├── views.py                # 12 REST endpoints (webhooks, USSD, chatbot, ledger, dashboard)
+│   ├── schema.py               # GraphQL surface: scoreClaim / createClaimVerification mutations + queries
+│   ├── fhir.py                 # FHIR R4 ClaimResponse serialization of risk verdicts
+│   ├── adjudication.py         # Shared screening pipeline (REST + GraphQL call one code path)
+│   ├── services.py             # Verification lifecycle + notifications + ledger anchoring
+│   ├── risk_scorer.py          # ImaraClaim GradientBoosting model (self-training, rule fallback)
+│   ├── icd10_mapper.py         # Clinical text -> ICD-10 code mapping
+│   ├── blockchain.py           # Tamper-evident hash chain (+ optional web3 on-chain mode)
+│   ├── ussd.py                 # Africa's Talking USSD state machine (EN/SW)
+│   ├── telegram.py             # Telegram verification channel (inline buttons, long polling)
+│   ├── sms.py                  # SMS sender with honest dev-outbox mode
+│   ├── trust.py                # Provider trust score decay algorithm
+│   ├── chatbot.py              # Accessibility assistant (policy/claim/ICD-10 lookups)
+│   ├── messages.py             # English + Kiswahili message catalogue
+│   └── ml_artifacts/           # Trained model + metrics + model card (generated)
+├── models/meditrust.py         # 8 models (migrations 0036, 0037)
+├── tests/test_meditrust.py     # 43 tests: ledger tamper-evidence, webhook idempotency, USSD + Telegram
+│                               #   flows, risk scoring, GraphQL surface, FHIR shape (fhir.resources-validated)
+└── templates/meditrust/
+    └── dashboard.html          # Interactive demo portal (openIMIS brand tokens)
+```
+
+## API endpoints (mounted under `/api/core/meditrust/`)
+
+| Endpoint | Method | Purpose |
+| :--- | :--- | :--- |
+| `paystack-callback/` | POST | Idempotent M-PESA/Paystack webhook → openIMIS premium (accepts policy UUID **or** CHF ID) |
+| `ussd/` | POST | Africa's Talking USSD callback (`*384#` claim verification, EN/SW) |
+| `verifications/` | GET/POST | List / create participatory claim verifications (sends patient SMS) |
+| `verifications/<id>/respond/` | POST | Record patient response (web/telegram channels) |
+| `trust-scores/` | GET | Live provider trust scores with trend |
+| `sms-outbox/` | GET | Sent/dev-outbox SMS messages |
+| `notifications/` | GET/POST | Fraud flags, settlements, verification events |
+| `ocr-process/` | POST | AI pre-adjudication: ICD-10 mapping + fraud probability + XAI reasons |
+| `chatbot/` | POST | Accessibility assistant message |
+| `audit-ledger/` | GET | Full hash chain with per-anchor integrity verification |
+| `dashboard/` | GET | Interactive MediTrust demo portal |
+
+## GraphQL API & FHIR R4 (at `/api/graphql`)
+
+MediTrust plugs into the standard openIMIS GraphQL schema via plain graphene
+composition (`core/meditrust/schema.py` — no monkey-patching). The screening
+verdict is returned both as first-class fields **and** as a standard
+**FHIR R4 [`ClaimResponse`](https://hl7.org/fhir/R4/claimresponse.html)** resource,
+with risk score, prediction, and model version carried in resource extensions,
+explainable reasons as `processNote` entries, and ICD-10 codes coded against
+`http://hl7.org/fhir/sid/icd-10` — so any FHIR-speaking system can consume
+verdicts with zero custom integration:
+
+```graphql
+mutation {
+  scoreClaim(
+    claimAmount: 90000, historicalAverageCost: 30000,
+    serviceDates: ["2026-07-01", "2026-07-01"],
+    clinicalText: "malaria treatment", chfId: "070707070",
+    claimReference: "CL-2026-0042"
+  ) {
+    riskScore prediction explainableReasons modelVersion
+    anchored chainIndex        # ledger notarisation proof
+    fhirClaimResponse          # full FHIR R4 ClaimResponse resource
+  }
+}
+```
+
+| GraphQL field | Type | Purpose |
+| :--- | :--- | :--- |
+| `scoreClaim` | Mutation | ImaraClaim screening → explainable verdict + FHIR `ClaimResponse` + ledger anchor |
+| `createClaimVerification` | Mutation | Trigger the participatory USSD/SMS patient verification loop |
+| `meditrustTrustScores` | Query | Live provider trust scores with trend |
+| `meditrustLedgerStatus` | Query | Hash-chain integrity check + ledger tip |
+| `meditrustModelCard` | Query | ImaraClaim model card with honest evaluation metrics |
+
+The REST `ocr-process/` endpoint returns the same `fhir_claim_response` object —
+both surfaces share one screening pipeline (`core/meditrust/adjudication.py`).
+
+## Running the tests
+
+```bash
+# inside the backend container (or any configured openimis-be_py environment)
+python manage.py test --nomigrations --noinput core.tests.test_meditrust -v 2
+```
+
+43 tests pin the load-bearing behaviour: hash-chain tamper detection, Paystack
+webhook HMAC validation + idempotent replay, the full USSD confirm/reject flow
+(including trust-score movement), the Telegram channel (registration, phone
+linking, inline-button responses, double-tap locking — Bot API fully mocked),
+rule-fallback and ML risk scoring, the GraphQL mutations/queries, and a
+regression test for the upstream `id_for_audit` bug fixed in this fork. The FHIR output is **validated against `fhir.resources` R4B** — the
+same reference FHIR library openIMIS's own `api_fhir_r4` module is built on.
+
+## Quick start (with [openimis-dist_dkr](https://github.com/openimis/openimis-dist_dkr))
+
+```bash
+cd openimis-dist_dkr
+docker compose up -d          # first boot installs ML deps into the meditrust-pydeps volume
+```
+
+| Surface | URL |
+| :--- | :--- |
+| openIMIS UI | http://localhost (login `Admin` / `admin`) |
+| MediTrust portal | http://localhost:8000/api/core/meditrust/dashboard/ |
+| GraphQL explorer | http://localhost:8000/api/graphql |
+
+**2-minute demo walkthrough** (all from the MediTrust portal):
+1. **Mobile Premiums** — look up an insuree by CHF ID (demo: `070707070`), simulate an M-PESA checkout → a real `Premium` row lands in openIMIS and the receipt SMS + ledger anchor are created.
+2. **USSD Claims Validation** — file a claim verification, then use the phone simulator to dial `*384#` and confirm/reject → watch the provider trust score move.
+3. **AI Pre-Adjudication** — paste clinical text, set claim vs. historical cost → get fraud probability, ICD-10 codes, and explainable reasons (`imaraclaim-gb-1.0`: precision 1.00 / recall 0.84 / F1 0.92 on a held-out synthetic test set — see `ml_artifacts/metrics.json` and the model card; honest rule-based fallback when ML deps are absent).
+4. **Trust Ledger Audits** — verify the hash chain end-to-end; tamper with a DB row and the chain flags it.
+5. **Accessibility Chatbot** — try `policy 070707070`, `icd10 malaria`, or `voice`; toggle TTS for screen-reader-style audio.
+
+## Configuration (all optional — safe defaults for local demo)
+
+| Django setting / env | Default | Purpose |
+| :--- | :--- | :--- |
+| `PAYSTACK_WEBHOOK_SECRET` | unset | Enforce HMAC-SHA512 webhook signatures in production |
+| `USSD_SERVICE_CODE` | `*384#` | Code shown in patient SMS prompts |
+| `ML_MODEL_DIR` | `core/meditrust/ml_artifacts` | Where the trained model + model card persist |
+| `TELEGRAM_BOT_TOKEN` | unset | Enables the Telegram verification channel; run `python manage.py meditrust_telegram_poll` (the Docker stack ships a `telegram-bot` service for this) |
+| `RPC_URL` | unset | EVM RPC endpoint for on-chain anchoring (e.g. `https://sepolia.base.org`) |
+| `BLOCKCHAIN_PRIVATE_KEY` | unset | Funded testnet key — when set (with `RPC_URL`), every anchor is also written to the public chain and the real `tx_hash`/`block_number` are stored |
+| `BLOCKCHAIN_NETWORK` / `ANCHOR_CONTRACT_ADDRESS` | `Base Sepolia` / unset | Network label; optional anchor contract (without it, hashes are embedded in transaction data) |
+
+Each setting resolves from Django settings first, then the container environment
+(`core/meditrust/conf.py`), so the Docker distribution configures everything via env vars.
+**On-chain mode is live in the demo stack**: anchors carry real Base Sepolia transaction
+hashes verifiable on [sepolia.basescan.org](https://sepolia.basescan.org) — e.g. the
+transaction's input data is exactly the anchor's SHA-256 `content_hash`. Without a key,
+the ledger runs in honest `local-chain` mode (tamper-evident DB hash chain).
+
+## Design principles
+- **Standards first** — screening verdicts are FHIR R4 `ClaimResponse` resources; the module exposes GraphQL mutations/queries on the standard `/api/graphql` endpoint alongside REST webhooks for telco/payment callbacks.
+- **No monkey-patching** — premiums are created through `contribution.services.update_or_create_premium`, lookups honour `validity_to` versioning, and all additions are standard Django models/migrations/URLs.
+- **Honest fallbacks** — no fake success states: SMS without an API key goes to a visible dev-outbox; ML absence falls back to labelled rule-based scoring; ledger without web3 runs in explicit `local-chain` mode.
+- **Explainability first** — every AI risk score ships with human-readable reasons, and a model card documents metrics, features, and purpose.
+- **Accessibility & inclusion** — feature-phone USSD, Kiswahili throughout, ARIA/TTS-friendly chatbot.
+
+## Known limitations
+- **ML training data is synthetic** — ImaraClaim self-trains on a generated dataset (documented in the model card). Deployments should point `ML_MODEL_DIR` retraining at real historical claims; the pipeline and honest metrics publication carry over unchanged.
+- **Packaged inside the core module** — MediTrust lives in `core/meditrust/` for hackathon reviewability. It is self-contained (own models, URLs, schema mixin, tests) and extracting it into a standalone `openimis-be-meditrust` module is the planned next step for an upstream contribution.
+- **M-PESA STK delivery is carrier-dependent** — Safaricom STK sessions allow one in-flight prompt per number (~2-3 min cooldown between attempts, ~25 s PIN window). Failed or undelivered charges are verified server-side against Paystack and never create premiums.
+- **Webhooks need a public URL** — on localhost the client-confirmed flow uses the `paystack-verify/` endpoint (server-side Verify API) instead; production deployments should register the webhook URL in the Paystack dashboard.
+- **On-chain anchoring needs a funded key** — without `BLOCKCHAIN_PRIVATE_KEY` the ledger runs in labelled `local-chain` mode (tamper-evident DB hash chain); FHIR output is validated with `fhir.resources` but not yet against a full national profile.
+- **Kiswahili coverage is catalogue-based** — USSD/SMS/chatbot strings are translated via a message catalogue; clinical ICD-10 mapping currently matches English clinical text only.
+
+## 🐛 Upstream bug fixed in this fork
+`InteractiveUser.id_for_audit` (`core/models/user.py`) returned the Python **built-in `id` function**
+instead of `self.id`, breaking any service that stamps `audit_user_id` from an `InteractiveUser`
+(e.g. `contribution.services.create_premium` → `ValidationError: "<built-in function id>" value must be an integer`).
+Fixed here; issue + PR to be raised against `openimis/openimis-be-core_py`.
+
+## Related hackathon repositories
+- **[openimis-dist_dkr fork](https://github.com/CodeWithEugene/openimis-dist_dkr)** — dev-mounts this module, persists ML deps in a named volume, exposes port 8000.
+- **[openimis-fe-core_js fork](https://github.com/CodeWithEugene/openimis-fe-core_js)** — registers the `meditrust` route, main-menu entry, and `MediTrustDashboard` React page.
+
+*MediTrust is licensed AGPL-3.0, consistent with openIMIS.*
+
+---
+
 ## ORM mapping:
 * UUIDModel: abstract model for new entities (and later on migrated entities), enforcing the use of UUID is identifier
 * VersionedModel: abstract model implementing the legacy 'in table archiving' mechanism

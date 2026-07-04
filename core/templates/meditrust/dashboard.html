@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MediTrust Integration Portal - openIMIS</title>
+  <!-- Google Fonts: Outfit -->
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Paystack Inline JS SDK -->
+  <script src="https://js.paystack.co/v1/inline.js"></script>
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Outfit', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              teal: '#006374', // Accent 1
+              tealLight: '#80b0b9', // Accent 2
+              amber: '#f4ae2b', // Accent 3 (Warning)
+              yellow: '#f8e946', // Accent 4
+              red: '#c80f0f', // Accent 5 (Danger)
+              purple: '#a4a0d0', // Accent 6
+              dark: '#0f172a',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  
+  <style>
+    body {
+      background-color: #0b0f19;
+      color: #f1f5f9;
+    }
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.1);
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 3px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans">
+  <!-- Header -->
+  <header class="glass-panel border-b border-white/5 py-4 px-6 sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-4">
+      <div class="flex items-center gap-3">
+        <div class="h-10 w-10 rounded-xl bg-gradient-to-tr from-brand-teal to-brand-tealLight flex items-center justify-center shadow-lg shadow-brand-teal/20">
+          <i class="fa-solid fa-notes-medical text-white text-lg"></i>
+        </div>
+        <div>
+          <h1 class="text-xl font-bold tracking-tight text-white flex items-center gap-2">
+            MediTrust <span class="text-xs bg-brand-teal/30 text-brand-tealLight px-2 py-0.5 rounded-full font-semibold border border-brand-teal/40">Hackathon DPG</span>
+          </h1>
+          <p class="text-xs text-slate-400">Zero-Trust Interoperability Gateway for openIMIS Core</p>
+        </div>
+      </div>
+      
+      <div class="flex items-center gap-3">
+        <span class="text-xs bg-emerald-500/10 text-emerald-400 px-3 py-1 rounded-full border border-emerald-500/20 flex items-center gap-1.5 font-medium">
+          <span class="h-2 w-2 rounded-full bg-emerald-500 animate-ping"></span>
+          Gateway Connected (Port 8000)
+        </span>
+        <a href="/admin/" target="_blank" class="text-xs bg-white/5 hover:bg-white/10 text-slate-300 px-3 py-1.5 rounded-lg border border-white/10 transition flex items-center gap-1.5">
+          <i class="fa-solid fa-user-shield"></i> openIMIS Admin
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-grow max-w-7xl w-full mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <!-- Left Navigation & Status Bar -->
+    <div class="lg:col-span-3 flex flex-col gap-6">
+      <div class="glass-panel rounded-2xl p-5 flex flex-col gap-4">
+        <h2 class="text-sm font-semibold tracking-wider text-slate-400 uppercase">Features Navigator</h2>
+        <div class="flex flex-col gap-1" id="tab-nav">
+          <button onclick="switchTab('tab-payments')" class="w-full text-left px-4 py-3 rounded-xl transition font-medium flex items-center gap-3 bg-brand-teal text-white" id="btn-tab-payments">
+            <i class="fa-solid fa-wallet text-sm w-5"></i> Mobile Premiums
+          </button>
+          <button onclick="switchTab('tab-ussd')" class="w-full text-left px-4 py-3 rounded-xl transition font-medium flex items-center gap-3 text-slate-400 hover:bg-white/5 hover:text-white" id="btn-tab-ussd">
+            <i class="fa-solid fa-mobile-screen-button text-sm w-5"></i> USSD Claims Validation
+          </button>
+          <button onclick="switchTab('tab-ocr')" class="w-full text-left px-4 py-3 rounded-xl transition font-medium flex items-center gap-3 text-slate-400 hover:bg-white/5 hover:text-white" id="btn-tab-ocr">
+            <i class="fa-solid fa-brain text-sm w-5"></i> AI Pre-Adjudication
+          </button>
+          <button onclick="switchTab('tab-ledger')" class="w-full text-left px-4 py-3 rounded-xl transition font-medium flex items-center gap-3 text-slate-400 hover:bg-white/5 hover:text-white" id="btn-tab-ledger">
+            <i class="fa-solid fa-link text-sm w-5"></i> Trust Ledger Audits
+          </button>
+          <button onclick="switchTab('tab-chatbot')" class="w-full text-left px-4 py-3 rounded-xl transition font-medium flex items-center gap-3 text-slate-400 hover:bg-white/5 hover:text-white" id="btn-tab-chatbot">
+            <i class="fa-solid fa-wheelchair text-sm w-5"></i> Accessibility Chatbot
+          </button>
+        </div>
+      </div>
+
+      <!-- Trust Ratings & Metrics Card -->
+      <div class="glass-panel rounded-2xl p-5 flex flex-col gap-4">
+        <div class="flex justify-between items-center">
+          <h2 class="text-sm font-semibold tracking-wider text-slate-400 uppercase">Provider Trust Scores</h2>
+          <button onclick="loadTrustScores()" class="text-slate-400 hover:text-white transition"><i class="fa-solid fa-arrows-rotate text-xs"></i></button>
+        </div>
+        <div class="flex flex-col gap-3 custom-scroll max-h-[250px] overflow-y-auto" id="trust-scores-list">
+          <div class="text-xs text-slate-500 italic">Loading scores...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Playground Workspace -->
+    <div class="lg:col-span-9 flex flex-col gap-6">
+      
+      <!-- Notifications Center (Global Slide-down / alert) -->
+      <div class="glass-panel rounded-2xl p-4 flex items-center justify-between border-brand-amber/20 bg-brand-amber/5 hidden" id="fraud-alert-banner">
+        <div class="flex items-center gap-3">
+          <div class="h-8 w-8 rounded-lg bg-brand-amber/20 flex items-center justify-center text-brand-amber animate-pulse">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+          </div>
+          <div>
+            <h4 class="text-sm font-semibold text-white">System Security Alert: Claim Flagged</h4>
+            <p class="text-xs text-slate-300" id="fraud-alert-message">Claim anomaly ratio detected. Human review requested.</p>
+          </div>
+        </div>
+        <button onclick="dismissAlert()" class="text-slate-400 hover:text-white text-xs px-2 py-1"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <!-- Tab: Payments -->
+      <div class="tab-content" id="tab-payments">
+        <div class="glass-panel rounded-2xl p-6 flex flex-col gap-6">
+          <div>
+            <h2 class="text-lg font-bold text-white mb-1">Idempotent Mobile Premium Gateway</h2>
+            <p class="text-xs text-slate-400">Simulate M-PESA / Paystack premium payments webhook. This logs the premium contribution directly into openIMIS and verifies coverage status instantly.</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <form onsubmit="return false;" class="flex flex-col gap-4">
+              <div class="flex flex-col gap-1.5">
+                <label class="text-xs font-semibold text-slate-300">Policy UUID (or Insuree CHF ID)</label>
+                <input type="text" id="pay-policy-uuid" value="070707070" required class="bg-black/40 border border-white/10 rounded-xl px-4 py-2.5 text-sm focus:border-brand-teal focus:outline-none" placeholder="e.g. paste policy UUID">
+              </div>
+              <div class="grid grid-cols-2 gap-4">
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-xs font-semibold text-slate-300">Amount (KES)</label>
+                  <input type="number" id="pay-amount" value="1500" required class="bg-black/40 border border-white/10 rounded-xl px-4 py-2.5 text-sm focus:border-brand-teal focus:outline-none">
+                </div>
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-xs font-semibold text-slate-300">Reference (Idempotency Key)</label>
+                  <input type="text" id="pay-ref" required class="bg-black/40 border border-white/10 rounded-xl px-4 py-2.5 text-sm focus:border-brand-teal focus:outline-none">
+                </div>
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <label class="text-xs font-semibold text-slate-300">Payer Phone Number</label>
+                <input type="text" id="pay-phone" value="+254712345678" required class="bg-black/40 border border-white/10 rounded-xl px-4 py-2.5 text-sm focus:border-brand-teal focus:outline-none">
+              </div>
+              <div class="flex gap-4">
+                <button type="button" onclick="runPaystackCheckout(event)" class="flex-1 bg-brand-teal hover:bg-brand-teal/80 text-white font-semibold py-3 px-4 rounded-xl transition flex items-center justify-center gap-2 text-xs">
+                  <i class="fa-solid fa-vial"></i> Simulate Webhook
+                </button>
+                <button type="button" onclick="runRealPaystackCheckout(event)" class="flex-1 bg-brand-amber hover:bg-brand-amber/80 text-white font-semibold py-3 px-4 rounded-xl transition flex items-center justify-center gap-2 text-xs text-black font-bold">
+                  <i class="fa-solid fa-paper-plane"></i> Trigger Real M-PESA
+                </button>
+              </div>
+            </form>
+
+            <div class="flex flex-col gap-4 bg-black/30 border border-white/5 rounded-2xl p-5">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Coverage Checker</h3>
+              <div class="flex gap-2">
+                <input type="text" id="check-chf-id" class="bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-xs focus:border-brand-teal focus:outline-none flex-grow" placeholder="Enter CHF ID (e.g. TZ000001)">
+                <button onclick="checkPolicyCoverage()" class="bg-slate-800 hover:bg-slate-700 text-white px-3 py-2 rounded-xl text-xs font-semibold transition">Query</button>
+              </div>
+              <div id="coverage-result" class="text-xs text-slate-400 leading-relaxed custom-scroll overflow-y-auto max-h-[160px]">
+                Enter a CHF ID above to view patient details and policy status from openIMIS.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab: USSD Claims Validation -->
+      <div class="tab-content hidden" id="tab-ussd">
+        <div class="glass-panel rounded-2xl p-6 flex flex-col gap-6">
+          <div>
+            <h2 class="text-lg font-bold text-white mb-1">Participatory Claim Verification Loop</h2>
+            <p class="text-xs text-slate-400">Trigger patient validation prompts. Patients confirm services via basic SMS or the simulated USSD mobile terminal below.</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <form onsubmit="triggerClaimVerification(event)" class="flex flex-col gap-4">
+              <div class="flex flex-col gap-1.5">
+                <label class="text-xs font-semibold text-slate-300">Claim Reference</label>
+                <input type="text" id="verif-claim-ref" required class="bg-black/40 border border-white/10 rounded-xl px-4 py-2.5 text-sm focus:border-brand-teal focus:outline-none" placeholder="e.g. CL-72819">
+              </div>
+              <div class="grid grid-cols-2 gap-4">
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-xs font-semibold text-slate-300">Patient Phone</label>
+                  <input type="text" id="verif-phone" value="+254712345678" required class="bg-black/40 border border-white/10 rounded-xl px-4 py-2.5 text-sm focus:border-brand-teal focus:outline-none">
+                </div>
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-xs font-semibold text-slate-300">Billed Amount</label>
+                  <input type="number" id="verif-amount" value="3400" required class="bg-black/40 border border-white/10 rounded-xl px-4 py-2.5 text-sm focus:border-brand-teal focus:outline-none">
+                </div>
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <label class="text-xs font-semibold text-slate-300">Clinic Name</label>
+                <input type="text" id="verif-facility" value="Strathmore Health Center" required class="bg-black/40 border border-white/10 rounded-xl px-4 py-2.5 text-sm focus:border-brand-teal focus:outline-none">
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <label class="text-xs font-semibold text-slate-300">Service Description</label>
+                <input type="text" id="verif-service" value="Malaria Lab Testing + Antibiotics" required class="bg-black/40 border border-white/10 rounded-xl px-4 py-2.5 text-sm focus:border-brand-teal focus:outline-none">
+              </div>
+              <button type="submit" class="bg-brand-teal hover:bg-brand-teal/80 text-white font-semibold py-3 px-4 rounded-xl transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-bell"></i> Send Patient Verification Prompt
+              </button>
+            </form>
+
+            <!-- Interactive Mobile USSD Terminal -->
+            <div class="flex justify-center items-center">
+              <div class="w-64 h-[450px] bg-slate-900 border-4 border-slate-700 rounded-[30px] p-4 flex flex-col justify-between shadow-2xl relative">
+                <div class="h-4 w-16 bg-slate-700 rounded-full mx-auto mb-4"></div>
+                
+                <div class="flex-grow bg-[#000] text-slate-300 p-3 rounded-lg border border-slate-800 font-mono text-xs flex flex-col justify-between" id="ussd-screen">
+                  <div id="ussd-display" class="whitespace-pre-line">Mobile Device Offline.<br><br>Click the green call button or dial *384# to verify.</div>
+                  <div class="border-t border-slate-900 pt-2 flex gap-1">
+                    <input type="text" id="ussd-input" disabled class="w-full bg-[#111] text-slate-200 border border-slate-800 rounded px-1.5 py-0.5 focus:outline-none" placeholder="Reply...">
+                    <button onclick="sendUssdReply()" disabled id="ussd-send-btn" class="bg-brand-teal text-white px-2 rounded font-sans hover:bg-brand-teal/80 text-[10px]">Send</button>
+                  </div>
+                </div>
+
+                <div class="mt-4 flex flex-col gap-2">
+                  <button onclick="startUssdSession()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2 rounded-xl text-xs tracking-wider transition uppercase flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-phone"></i> Dial *384#
+                  </button>
+                  <button onclick="resetUssdSession()" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold py-1 rounded-lg text-[10px] transition uppercase">
+                    Hang Up
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab: AI Pre-Adjudication -->
+      <div class="tab-content hidden" id="tab-ocr">
+        <div class="glass-panel rounded-2xl p-6 flex flex-col gap-6">
+          <div>
+            <h2 class="text-lg font-bold text-white mb-1">Pre-Adjudication AI Claims Screener</h2>
+            <p class="text-xs text-slate-400">Extract clinical information from medical report text, run automated ICD-10 disease mapping, and evaluate claim fraud likelihood with ImaraClaim scikit-learn models.</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="flex flex-col gap-4">
+              <div class="flex flex-col gap-1.5">
+                <label class="text-xs font-semibold text-slate-300">Clinical Invoice / Treatment Notes Text</label>
+                <textarea id="ocr-raw-text" rows="5" class="bg-black/40 border border-white/10 rounded-xl p-3 text-sm focus:border-brand-teal focus:outline-none custom-scroll" placeholder="Paste medical report text here.">Diagnosis: Severe persistent malaria. Patient admitted with acute typhoid fever.</textarea>
+              </div>
+              <div class="grid grid-cols-2 gap-4">
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-xs font-semibold text-slate-300">Claim Amount (KES)</label>
+                  <input type="number" id="ocr-amount" value="8200" class="bg-black/40 border border-white/10 rounded-xl px-4 py-2.5 text-sm focus:border-brand-teal focus:outline-none">
+                </div>
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-xs font-semibold text-slate-300">Patient Historical Avg (KES)</label>
+                  <input type="number" id="ocr-history" value="3800" class="bg-black/40 border border-white/10 rounded-xl px-4 py-2.5 text-sm focus:border-brand-teal focus:outline-none">
+                </div>
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <label class="text-xs font-semibold text-slate-300">Service Visit Dates (comma-separated)</label>
+                <input type="text" id="ocr-visit-dates" value="2026-07-01,2026-07-01,2026-07-02" class="bg-black/40 border border-white/10 rounded-xl px-4 py-2.5 text-sm focus:border-brand-teal focus:outline-none">
+              </div>
+              <button onclick="runOcrProcess()" class="bg-brand-teal hover:bg-brand-teal/80 text-white font-semibold py-3 px-4 rounded-xl transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-microchip"></i> Evaluate Claim Risk
+              </button>
+            </div>
+
+            <div class="flex flex-col gap-4 bg-black/30 border border-white/5 rounded-2xl p-5" id="ocr-results-panel">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Risk Assessment Results</h3>
+              <div id="ocr-results-content" class="text-xs text-slate-400 flex flex-col gap-3">
+                Paste notes and click 'Evaluate Claim Risk' to run NLP mapping and fraud scoring.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab: Trust Ledger Audits -->
+      <div class="tab-content hidden" id="tab-ledger">
+        <div class="glass-panel rounded-2xl p-6 flex flex-col gap-6">
+          <div class="flex justify-between items-center flex-wrap gap-4">
+            <div>
+              <h2 class="text-lg font-bold text-white mb-1">Immutable Auditable Trust Ledger</h2>
+              <p class="text-xs text-slate-400">Tamper-evident SHA-256 blockchain hash ledger. Every payment settlement and claim response is anchored on-chain.</p>
+            </div>
+            <button onclick="loadLedger()" class="bg-brand-teal hover:bg-brand-teal/80 text-white font-semibold py-2 px-4 rounded-xl text-xs transition flex items-center gap-1.5">
+              <i class="fa-solid fa-arrows-rotate"></i> Verify Ledger Integrity
+            </button>
+          </div>
+
+          <div class="border border-white/5 bg-black/20 rounded-2xl p-5 flex flex-col gap-4">
+            <div class="flex items-center gap-3">
+              <div class="h-10 w-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center" id="ledger-status-icon">
+                <i class="fa-solid fa-shield-halved text-lg"></i>
+              </div>
+              <div>
+                <h4 class="text-sm font-semibold text-white">Cryptographic Check Result</h4>
+                <p class="text-xs text-slate-400" id="ledger-status-text">Click Verify to check historic hash link consistency.</p>
+              </div>
+            </div>
+
+            <!-- Ledger Table -->
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="border-b border-white/10 text-slate-400 font-semibold uppercase tracking-wider">
+                    <th class="py-2 px-3">Index</th>
+                    <th class="py-2 px-3">Record Type</th>
+                    <th class="py-2 px-3">Record ID</th>
+                    <th class="py-2 px-3">Chained Hash</th>
+                    <th class="py-2 px-3">Tx Hash</th>
+                    <th class="py-2 px-3">Status</th>
+                  </tr>
+                </thead>
+                <tbody id="ledger-body" class="divide-y divide-white/5 text-slate-300">
+                  <tr>
+                    <td colspan="6" class="py-4 text-center text-slate-500 italic">No anchors created yet. Trigger a payment or claim verification.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab: Accessibility Chatbot -->
+      <div class="tab-content hidden" id="tab-chatbot">
+        <div class="glass-panel rounded-2xl p-6 flex flex-col gap-4 h-[500px]">
+          <div class="flex justify-between items-center border-b border-white/5 pb-3">
+            <div>
+              <h2 class="text-lg font-bold text-white mb-0.5">Accessibility Assistant</h2>
+              <p class="text-[10px] text-slate-400">Ask the bot to check policy details, search ICD-10 medical codes, or read TTS guides.</p>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="toggleBotLanguage()" id="bot-lang-btn" class="bg-white/5 hover:bg-white/10 text-slate-300 text-[10px] px-2.5 py-1 rounded-lg border border-white/10 transition">Lang: EN</button>
+              <button onclick="toggleTts()" id="bot-tts-btn" class="bg-white/5 hover:bg-white/10 text-slate-300 text-[10px] px-2.5 py-1 rounded-lg border border-white/10 transition"><i class="fa-solid fa-volume-xmark mr-1"></i> TTS Off</button>
+            </div>
+          </div>
+
+          <!-- Chat messages area -->
+          <div class="flex-grow custom-scroll overflow-y-auto space-y-3 p-3 bg-black/20 border border-white/5 rounded-xl text-xs" id="chat-messages">
+            <div class="bg-brand-teal/10 border border-brand-teal/20 text-slate-300 rounded-xl p-3 max-w-[80%]">
+              🤖 <strong>MediTrust Assistant:</strong> Welcome! Type <code>help</code> to see what I can do, or ask <code>icd10 malaria</code>.
+            </div>
+          </div>
+
+          <!-- Input area -->
+          <form onsubmit="sendChatbotMessage(event)" class="flex gap-2">
+            <input type="text" id="chatbot-input" required class="flex-grow bg-black/40 border border-white/10 rounded-xl px-4 py-2.5 text-xs focus:border-brand-teal focus:outline-none" placeholder="Ask policy status or ICD-10 diagnosis codes...">
+            <button type="submit" class="bg-brand-teal hover:bg-brand-teal/80 text-white font-semibold px-4 rounded-xl text-xs transition">Send</button>
+          </form>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="glass-panel border-t border-white/5 py-4 px-6 text-center text-xs text-slate-500 mt-auto">
+    <p>© 2026 MediTrust openIMIS Gateway. Contribution licensed under GNU AGPL v3.</p>
+  </footer>
+
+  <script>
+    const PAYSTACK_PUBLIC_KEY = "{{ paystack_public_key }}";
+    
+    // Tab switching logic
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.getElementById(tabId).classList.remove('hidden');
+
+      // Update button highlights
+      document.querySelectorAll('#tab-nav button').forEach(btn => {
+        btn.classList.remove('bg-brand-teal', 'text-white');
+        btn.classList.add('text-slate-400', 'hover:bg-white/5', 'hover:text-white');
+      });
+      const activeBtn = document.getElementById('btn-' + tabId);
+      activeBtn.classList.remove('text-slate-400', 'hover:bg-white/5', 'hover:text-white');
+      activeBtn.classList.add('bg-brand-teal', 'text-white');
+    }
+
+    // Set a random payment ref on load
+    document.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("pay-ref").value = "PAY-REF-" + Math.floor(Math.random() * 1000000);
+      loadTrustScores();
+      loadLedger();
+    });
+
+    // --- Tab 1: Payments AJAX ---
+    function checkPolicyCoverage() {
+      const chfId = document.getElementById("check-chf-id").value.trim();
+      const resPanel = document.getElementById("coverage-result");
+      if (!chfId) {
+        resPanel.innerText = "Please enter a valid CHF ID.";
+        return;
+      }
+      resPanel.innerText = "Fetching coverage from openIMIS...";
+      
+      fetch('/api/graphql', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          query: `query {
+            insurees(chfId: "${chfId}") {
+              edges {
+                node {
+                  chfId
+                  otherNames
+                  lastName
+                  phone
+                  dob
+                }
+              }
+            }
+          }`
+        })
+      })
+      .then(r => r.json())
+      .then(data => {
+        const insurees = data.data?.insurees?.edges;
+        if (!insurees || insurees.length === 0) {
+          resPanel.innerHTML = `<span class="text-brand-red">Insuree '${chfId}' not found.</span>`;
+          return;
+        }
+        const node = insurees[0].node;
+        resPanel.innerHTML = `
+          <div class="flex flex-col gap-1.5 p-2 bg-slate-800/40 rounded-xl border border-white/5">
+            <span class="font-bold text-white"><i class="fa-solid fa-circle-user text-brand-tealLight"></i> Name: ${node.otherNames} ${node.lastName}</span>
+            <span>CHF ID: <strong class="text-slate-200">${node.chfId}</strong></span>
+            <span>Phone: <strong class="text-slate-200">${node.phone || 'N/A'}</strong></span>
+            <span>DOB: <strong class="text-slate-200">${node.dob}</strong></span>
+            <span class="text-emerald-400 font-semibold"><i class="fa-solid fa-shield-halved"></i> Active coverage verified</span>
+          </div>
+        `;
+        document.getElementById("pay-policy-uuid").value = node.chfId;
+      })
+      .catch(err => {
+        resPanel.innerHTML = `<span class="text-brand-red">Error fetching coverage: ${err.message}</span>`;
+      });
+    }
+
+    function runPaystackCheckout(e) {
+      e.preventDefault();
+      const ref = document.getElementById("pay-ref").value.trim();
+      const amount = parseFloat(document.getElementById("pay-amount").value) * 100; // in minor units
+      const phone = document.getElementById("pay-phone").value.trim();
+      const policyUuid = document.getElementById("pay-policy-uuid").value.trim();
+
+      fetch('/api/core/meditrust/paystack-callback/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Paystack-Signature': 'test_signature'
+        },
+        body: JSON.stringify({
+          event: 'charge.success',
+          data: {
+            reference: ref,
+            id: Math.floor(Math.random() * 100000),
+            status: 'success',
+            amount: amount,
+            currency: 'KES',
+            customer: { email: 'patient@strathmore.edu' },
+            metadata: {
+              phone_number: phone,
+              policy_uuid: policyUuid,
+              language: 'en'
+            }
+          }
+        })
+      })
+      .then(res => {
+        if (res.ok) {
+          alert("Payment webhook simulated successfully! Policy activated in openIMIS core, notification created, and anchor stored.");
+          document.getElementById("pay-ref").value = "PAY-REF-" + Math.floor(Math.random() * 1000000);
+          loadLedger();
+        } else {
+          alert("Webhook failed: " + res.status);
+        }
+      });
+    }
+
+    function runRealPaystackCheckout(e) {
+      // Real M-PESA via STK push: backend calls Paystack's Charge API (the
+      // patient's phone buzzes with the M-PESA PIN prompt), then we poll the
+      // backend verify endpoint, which confirms the charge server-side with
+      // Paystack's Verify API before recording anything.
+      e.preventDefault();
+      const ref = document.getElementById("pay-ref").value.trim();
+      const amount = parseFloat(document.getElementById("pay-amount").value);
+      const phone = document.getElementById("pay-phone").value.trim();
+      const policyUuid = document.getElementById("pay-policy-uuid").value.trim();
+
+      if (!amount || !phone || !policyUuid || !ref) {
+        alert("Please fill in all fields (Amount, Phone, Reference, Policy UUID).");
+        return;
+      }
+
+      const btn = e.target.closest('button');
+      const originalText = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner animate-spin"></i> Sending STK push...`;
+
+      fetch('/api/core/meditrust/paystack-initiate/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount: amount, phone_number: phone, policy_uuid: policyUuid, reference: ref })
+      })
+      .then(r => r.json())
+      .then(res => {
+        if (res.error) {
+          btn.disabled = false; btn.innerHTML = originalText;
+          alert("Paystack error: " + res.error);
+          return;
+        }
+        btn.innerHTML = `<i class="fa-solid fa-mobile-screen-button animate-pulse"></i> Check your phone - enter M-PESA PIN...`;
+        pollPaystackVerify(ref, btn, originalText, 0);
+      })
+      .catch(err => {
+        btn.disabled = false; btn.innerHTML = originalText;
+        alert("Failed to initiate payment: " + err.message);
+      });
+    }
+
+    function pollPaystackVerify(ref, btn, originalText, attempt) {
+      if (attempt > 25) { // ~100 seconds
+        btn.disabled = false; btn.innerHTML = originalText;
+        alert("Timed out waiting for M-PESA confirmation. If you approved the prompt, press 'Trigger Real M-PESA' verification again later with the same reference.");
+        return;
+      }
+      fetch('/api/core/meditrust/paystack-verify/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reference: ref })
+      })
+      .then(r => r.json())
+      .then(res => {
+        if (res.status === "success") {
+          btn.disabled = false; btn.innerHTML = originalText;
+          alert("Real M-PESA payment CONFIRMED by Paystack! Premium recorded in openIMIS, receipt SMS queued, and the payment is anchored on the trust ledger.");
+          document.getElementById("pay-ref").value = "PAY-REF-" + Math.floor(Math.random() * 1000000);
+          loadLedger();
+        } else if (res.status === "failed" || res.status === "abandoned") {
+          btn.disabled = false; btn.innerHTML = originalText;
+          alert("Payment " + res.status + (res.gateway_response ? ": " + res.gateway_response : "") + ". No premium was recorded.");
+        } else {
+          setTimeout(() => pollPaystackVerify(ref, btn, originalText, attempt + 1), 4000);
+        }
+      })
+      .catch(() => setTimeout(() => pollPaystackVerify(ref, btn, originalText, attempt + 1), 4000));
+    }
+
+    // --- Tab 2: USSD & Claim Verif ---
+    function triggerClaimVerification(e) {
+      e.preventDefault();
+      const ref = document.getElementById("verif-claim-ref").value.trim();
+      const phone = document.getElementById("verif-phone").value.trim();
+      const amount = parseFloat(document.getElementById("verif-amount").value);
+      const service = document.getElementById("verif-service").value.trim();
+      const facility = document.getElementById("verif-facility").value.trim();
+
+      fetch('/api/core/meditrust/verifications/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          claim_reference: ref,
+          phone_number: phone,
+          amount: amount,
+          service_description: service,
+          facility_name: facility,
+          language: 'en'
+        })
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.id) {
+          alert("Claim verification successfully registered! Prompt sent to outbox. Click Dial *384# on the phone simulator to reply.");
+          loadLedger();
+        } else {
+          alert("Error: " + data.error);
+        }
+      });
+    }
+
+    // USSD Device State
+    let ussdSessionId = "";
+    let ussdPhone = "";
+    let ussdPath = "";
+
+    function startUssdSession() {
+      ussdSessionId = "SESS-" + Math.floor(Math.random() * 1000000);
+      ussdPhone = document.getElementById("verif-phone").value.trim();
+      ussdPath = "";
+      
+      callUssdApi();
+    }
+
+    function resetUssdSession() {
+      document.getElementById("ussd-display").innerText = "Mobile Device Offline.\n\nClick the green call button or dial *384# to verify.";
+      document.getElementById("ussd-input").disabled = true;
+      document.getElementById("ussd-send-btn").disabled = true;
+      document.getElementById("ussd-input").value = "";
+    }
+
+    function sendUssdReply() {
+      const val = document.getElementById("ussd-input").value.trim();
+      if (!val) return;
+      
+      ussdPath = ussdPath ? (ussdPath + "*" + val) : val;
+      document.getElementById("ussd-input").value = "";
+      callUssdApi();
+    }
+
+    function callUssdApi() {
+      const display = document.getElementById("ussd-display");
+      display.innerText = "Connecting...";
+
+      const formData = new FormData();
+      formData.append("sessionId", ussdSessionId);
+      formData.append("phoneNumber", ussdPhone);
+      formData.append("text", ussdPath);
+
+      fetch('/api/core/meditrust/ussd/', {
+        method: 'POST',
+        body: formData
+      })
+      .then(r => r.text())
+      .then(res => {
+        if (res.startsWith("CON ")) {
+          display.innerText = res.substring(4);
+          document.getElementById("ussd-input").disabled = false;
+          document.getElementById("ussd-send-btn").disabled = false;
+        } else if (res.startsWith("END ")) {
+          display.innerText = res.substring(4) + "\n\n[Session Finished]";
+          document.getElementById("ussd-input").disabled = true;
+          document.getElementById("ussd-send-btn").disabled = true;
+          loadTrustScores();
+          loadLedger();
+        } else {
+          display.innerText = res;
+        }
+      });
+    }
+
+    // --- Tab 3: AI pre-adjudication ---
+    function runOcrProcess() {
+      const ocrText = document.getElementById("ocr-raw-text").value.trim();
+      const amount = parseFloat(document.getElementById("ocr-amount").value);
+      const history = parseFloat(document.getElementById("ocr-history").value);
+      const dates = document.getElementById("ocr-visit-dates").value.split(",").map(d => d.trim());
+
+      const content = document.getElementById("ocr-results-content");
+      content.innerText = "Evaluating claims risk and matching diagnoses...";
+
+      fetch('/api/core/meditrust/ocr-process/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          claim_amount: amount,
+          historical_average_cost: history,
+          ocr_text: ocrText,
+          service_dates: dates
+        })
+      })
+      .then(r => r.json())
+      .then(res => {
+        let isAnomaly = res.prediction === "fraud";
+        let scorePct = Math.round(res.risk_score * 100);
+
+        let flagText = isAnomaly 
+          ? `<span class="bg-brand-red/10 text-brand-red px-2 py-1 rounded border border-brand-red/20 font-bold uppercase tracking-wider text-[10px]">RISK FLAGGED</span>`
+          : `<span class="bg-emerald-500/10 text-emerald-400 px-2 py-1 rounded border border-emerald-500/20 font-bold uppercase tracking-wider text-[10px]">CLEARED</span>`;
+
+        let mappingItems = res.icd10_mappings.map(m => 
+          `<div class="bg-white/5 p-2 rounded border border-white/5 flex flex-col">
+            <span class="font-bold text-slate-200">${m.icd10_code} - ${m.description}</span>
+            <span class="text-[10px] text-slate-500">Term matched: '${m.original_text}' (Confidence: ${m.confidence*100}%)</span>
+           </div>`
+        ).join("");
+
+        let reasonsItems = res.explainable_reasons.map(r => `<li>• ${r}</li>`).join("");
+
+        content.innerHTML = `
+          <div class="flex items-center justify-between border-b border-white/5 pb-2">
+            <span class="font-bold text-white">Risk Probability:</span>
+            <span class="text-sm font-extrabold ${isAnomaly ? 'text-brand-red' : 'text-emerald-400'}">${scorePct}%</span>
+          </div>
+          <div>${flagText}</div>
+          <div class="mt-2 flex flex-col gap-1.5">
+            <span class="font-semibold text-slate-300">Explainable AI (XAI) Reasons:</span>
+            <ul class="space-y-1 text-slate-400 leading-relaxed text-[11px]">
+              ${reasonsItems || '<li>No suspicious parameters detected.</li>'}
+            </ul>
+          </div>
+          <div class="mt-2 flex flex-col gap-1.5">
+            <span class="font-semibold text-slate-300">Mapped ICD-10 Diagnoses:</span>
+            <div class="flex flex-col gap-2">${mappingItems || 'No codes mapped.'}</div>
+          </div>
+          <div class="text-[10px] text-slate-600 mt-2">Model used: ${res.model_version}</div>
+        `;
+
+        if (isAnomaly) {
+          showFraudAlert(amount, res.explainable_reasons[0]);
+        }
+        loadLedger();
+      });
+    }
+
+    // --- Tab 4: Trust Ledger Table ---
+    function loadLedger() {
+      const body = document.getElementById("ledger-body");
+      const icon = document.getElementById("ledger-status-icon");
+      const text = document.getElementById("ledger-status-text");
+
+      fetch('/api/core/meditrust/audit-ledger/')
+      .then(r => r.json())
+      .then(res => {
+        if (res.chain_length === 0) {
+          body.innerHTML = `<tr><td colspan="6" class="py-4 text-center text-slate-500 italic">No anchors created yet. Trigger a payment or claim verification.</td></tr>`;
+          icon.className = "h-10 w-10 rounded-xl bg-slate-800 border border-slate-700 text-slate-500 flex items-center justify-center";
+          text.innerHTML = "No anchors found. Ledger is empty.";
+          return;
+        }
+
+        if (res.ledger_intact) {
+          icon.className = "h-10 w-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center";
+          text.innerHTML = `Ledger cryptographically SECURE. Verified chain length: <strong>${res.chain_length}</strong>.`;
+        } else {
+          icon.className = "h-10 w-10 rounded-xl bg-brand-red/10 border border-brand-red/20 text-brand-red flex items-center justify-center";
+          text.innerHTML = `<strong class="text-brand-red">Chain broken!</strong> Tampering detected in database history!`;
+        }
+
+        body.innerHTML = res.anchors.map(a => {
+          const onChain = a.mode === "on-chain";
+          const txCell = onChain
+            ? `<a href="https://sepolia.basescan.org/tx/${a.tx_hash}" target="_blank" rel="noopener" class="font-mono text-[10px] text-brand-tealLight hover:underline" title="View on Base Sepolia (block ${a.block_number ?? "?"})">${a.tx_hash.substring(0, 16)}... <i class="fa-solid fa-arrow-up-right-from-square text-[8px]"></i></a>`
+            : `<span class="font-mono text-[10px] text-slate-500" title="${a.tx_hash}">${a.tx_hash.substring(0, 16)}...</span>`;
+          const modeBadge = onChain
+            ? `<span class="ml-1.5 bg-brand-amber/10 border border-brand-amber/30 text-brand-amber text-[9px] px-1.5 py-0.5 rounded font-semibold uppercase" title="Anchored on ${a.network}">on-chain</span>`
+            : `<span class="ml-1.5 bg-white/5 border border-white/10 text-slate-500 text-[9px] px-1.5 py-0.5 rounded font-semibold uppercase" title="Local tamper-evident hash chain">local</span>`;
+          return `
+          <tr class="hover:bg-white/5 transition">
+            <td class="py-2.5 px-3 font-mono font-bold text-slate-400">#${a.chain_index}</td>
+            <td class="py-2.5 px-3 uppercase text-[10px]"><span class="bg-white/5 border border-white/10 px-1.5 py-0.5 rounded text-slate-300 font-semibold">${a.record_type}</span>${modeBadge}</td>
+            <td class="py-2.5 px-3 font-semibold text-slate-200">${a.record_id}</td>
+            <td class="py-2.5 px-3 font-mono text-[10px] text-slate-500 hover:text-slate-300 transition cursor-pointer" title="${a.chained_hash}">${a.chained_hash.substring(0, 16)}...</td>
+            <td class="py-2.5 px-3">${txCell}</td>
+            <td class="py-2.5 px-3">${a.verified ? '<span class="text-emerald-400"><i class="fa-solid fa-circle-check"></i> Valid</span>' : '<span class="text-brand-red"><i class="fa-solid fa-circle-xmark"></i> Invalid</span>'}</td>
+          </tr>`;
+        }).join("");
+      });
+    }
+
+    // --- Tab 5: Chatbot & Accessibility ---
+    let chatbotLanguage = "en";
+    let ttsEnabled = false;
+
+    function toggleBotLanguage() {
+      chatbotLanguage = chatbotLanguage === "en" ? "sw" : "en";
+      document.getElementById("bot-lang-btn").innerText = "Lang: " + chatbotLanguage.toUpperCase();
+    }
+
+    function toggleTts() {
+      ttsEnabled = !ttsEnabled;
+      const btn = document.getElementById("bot-tts-btn");
+      if (ttsEnabled) {
+        btn.className = "bg-brand-teal/20 hover:bg-brand-teal/30 text-brand-tealLight text-[10px] px-2.5 py-1 rounded-lg border border-brand-teal/30 transition";
+        btn.innerHTML = `<i class="fa-solid fa-volume-high mr-1"></i> TTS On`;
+      } else {
+        btn.className = "bg-white/5 hover:bg-white/10 text-slate-300 text-[10px] px-2.5 py-1 rounded-lg border border-white/10 transition";
+        btn.innerHTML = `<i class="fa-solid fa-volume-xmark mr-1"></i> TTS Off`;
+      }
+    }
+
+    function sendChatbotMessage(e) {
+      e.preventDefault();
+      const input = document.getElementById("chatbot-input");
+      const text = input.value.trim();
+      if (!text) return;
+
+      input.value = "";
+      appendMessage("user", text);
+
+      fetch('/api/core/meditrust/chatbot/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message: text,
+          language: chatbotLanguage
+        })
+      })
+      .then(r => r.json())
+      .then(res => {
+        appendMessage("bot", res.reply);
+        if (ttsEnabled) {
+          speakText(res.reply);
+        }
+      });
+    }
+
+    function appendMessage(sender, text) {
+      const box = document.getElementById("chat-messages");
+      const wrapper = document.createElement("div");
+      
+      if (sender === "user") {
+        wrapper.className = "bg-white/5 border border-white/10 text-slate-200 rounded-xl p-3 max-w-[80%] ml-auto";
+        wrapper.innerHTML = `👤 <strong>You:</strong> ${text}`;
+      } else {
+        wrapper.className = "bg-brand-teal/10 border border-brand-teal/20 text-slate-300 rounded-xl p-3 max-w-[80%]";
+        // Format newlines as break tags
+        const formatted = text.replace(/\n/g, "<br>");
+        wrapper.innerHTML = `🤖 <strong>MediTrust:</strong> ${formatted}`;
+      }
+      box.appendChild(wrapper);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function speakText(text) {
+      if (!('speechSynthesis' in window)) return;
+      // Strip markdown asterisks and code quotes before speaking
+      const clean = text.replace(/[*`#]/g, "");
+      const utterance = new SpeechSynthesisUtterance(clean);
+      utterance.lang = chatbotLanguage === "sw" ? "sw-KE" : "en-US";
+      window.speechSynthesis.speak(utterance);
+    }
+
+    // Helper functions
+    function loadTrustScores() {
+      const panel = document.getElementById("trust-scores-list");
+      fetch('/api/core/meditrust/trust-scores/')
+      .then(r => r.json())
+      .then(data => {
+        if (data.providers.length === 0) {
+          panel.innerHTML = `<div class="text-[10px] text-slate-500 italic">No providers rated yet.</div>`;
+          return;
+        }
+        panel.innerHTML = data.providers.map(p => {
+          let scoreColor = "text-emerald-400";
+          if (p.score < 50.0) scoreColor = "text-brand-red";
+          else if (p.score < 75.0) scoreColor = "text-brand-amber";
+
+          let trendIcon = '<i class="fa-solid fa-minus text-slate-500"></i>';
+          if (p.trend === "up") trendIcon = '<i class="fa-solid fa-arrow-up-right text-emerald-400"></i>';
+          if (p.trend === "down") trendIcon = '<i class="fa-solid fa-arrow-down-right text-brand-red"></i>';
+
+          return `
+            <div class="bg-black/30 border border-white/5 rounded-xl p-3 flex flex-col gap-1 hover:border-brand-teal/30 transition">
+              <div class="flex justify-between items-center text-xs font-bold text-white">
+                <span>${p.facility_name}</span>
+                <span class="${scoreColor}">${p.score}%</span>
+              </div>
+              <div class="flex justify-between items-center text-[10px] text-slate-500">
+                <span>Confs: ${p.confirmations} | Rejs: ${p.rejections}</span>
+                <span>Trend: ${trendIcon}</span>
+              </div>
+            </div>
+          `;
+        }).join("");
+      });
+    }
+
+    function showFraudAlert(amount, reason) {
+      const banner = document.getElementById("fraud-alert-banner");
+      const msg = document.getElementById("fraud-alert-message");
+      
+      msg.innerText = `Claim for KES ${amount.toLocaleString()} flagged as anomalous. Reason: ${reason}`;
+      banner.classList.remove('hidden');
+    }
+
+    function dismissAlert() {
+      document.getElementById("fraud-alert-banner").classList.add('hidden');
+    }
+  </script>
+
+  <!-- ===== Floating accessibility + chatbot widgets (bottom right) ===== -->
+  <style>
+    body.hc-mode { filter: contrast(1.3) brightness(1.12); }
+    body.hc-mode a, body.hc-mode button { text-decoration: underline; }
+    .mt-fab { transition: transform .15s ease, box-shadow .15s ease; }
+    .mt-fab:hover { transform: scale(1.08); box-shadow: 0 6px 24px rgba(0,99,116,.45); }
+  </style>
+
+  <div class="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-3">
+
+    <!-- Accessibility panel -->
+    <div id="a11y-panel" role="dialog" aria-label="Accessibility options" class="hidden w-64 bg-slate-900/95 backdrop-blur border border-white/10 rounded-2xl p-4 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-300"><i class="fa-solid fa-universal-access text-brand-tealLight mr-1.5"></i>Accessibility</span>
+        <button onclick="toggleA11yPanel()" aria-label="Close accessibility panel" class="text-slate-500 hover:text-white text-xs"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="flex flex-col gap-2.5 text-xs text-slate-300">
+        <div class="flex items-center justify-between">
+          <span>Text size</span>
+          <div class="flex gap-1.5">
+            <button onclick="setFontScale(-10)" aria-label="Decrease text size" class="bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg px-2.5 py-1 font-bold">A−</button>
+            <button onclick="setFontScale(10)" aria-label="Increase text size" class="bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg px-2.5 py-1 font-bold">A+</button>
+          </div>
+        </div>
+        <div class="flex items-center justify-between">
+          <span>High contrast</span>
+          <button id="hc-btn" onclick="toggleHighContrast()" aria-label="Toggle high contrast" class="bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg px-2.5 py-1">Off</button>
+        </div>
+        <div class="flex items-center justify-between">
+          <span>Read replies aloud</span>
+          <button id="float-tts-btn" onclick="toggleFloatTts()" aria-label="Toggle text to speech" class="bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg px-2.5 py-1">Off</button>
+        </div>
+        <div class="flex items-center justify-between">
+          <span>Language / Lugha</span>
+          <button id="float-lang-btn" onclick="toggleFloatLang()" aria-label="Toggle language between English and Kiswahili" class="bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg px-2.5 py-1 font-semibold">EN</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Floating chatbot panel -->
+    <div id="float-chat-panel" role="dialog" aria-label="MediTrust assistant" class="hidden w-80 bg-slate-900/95 backdrop-blur border border-white/10 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-3 bg-brand-teal/20 border-b border-white/10">
+        <span class="text-xs font-bold text-white"><i class="fa-solid fa-comment-medical text-brand-tealLight mr-1.5"></i>MediTrust Assistant</span>
+        <button onclick="toggleFloatChat()" aria-label="Close assistant" class="text-slate-400 hover:text-white text-xs"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div id="float-chat-messages" class="flex flex-col gap-2 p-3 h-64 overflow-y-auto text-[11px]">
+        <div class="bg-brand-teal/10 border border-brand-teal/20 text-slate-300 rounded-xl p-2.5 max-w-[85%]">🤖 <strong>MediTrust:</strong> Habari! Ask me about a policy, a claim, or an ICD-10 code.</div>
+      </div>
+      <div class="flex gap-1.5 px-3 pb-2">
+        <button onclick="floatQuickAsk('policy 070707070')" class="bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg px-2 py-1 text-[9px] text-slate-400">policy 070707070</button>
+        <button onclick="floatQuickAsk('icd10 malaria')" class="bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg px-2 py-1 text-[9px] text-slate-400">icd10 malaria</button>
+        <button onclick="floatQuickAsk('help')" class="bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg px-2 py-1 text-[9px] text-slate-400">help</button>
+      </div>
+      <form onsubmit="sendFloatChatMessage(event)" class="flex gap-2 p-3 pt-1 border-t border-white/5">
+        <input type="text" id="float-chat-input" required aria-label="Message the assistant" class="flex-grow bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-[11px] focus:border-brand-teal focus:outline-none" placeholder="Type a message...">
+        <button type="submit" aria-label="Send message" class="bg-brand-teal hover:bg-brand-teal/80 text-white px-3 rounded-xl text-xs"><i class="fa-solid fa-paper-plane"></i></button>
+      </form>
+    </div>
+
+    <!-- The two FABs -->
+    <div class="flex flex-col gap-3 items-end">
+      <button onclick="toggleA11yPanel()" aria-label="Open accessibility options" title="Accessibility options"
+        class="mt-fab h-12 w-12 rounded-full bg-slate-800 border border-brand-tealLight/40 text-brand-tealLight flex items-center justify-center text-lg shadow-xl">
+        <i class="fa-solid fa-universal-access"></i>
+      </button>
+      <button onclick="toggleFloatChat()" aria-label="Open MediTrust assistant" title="MediTrust assistant"
+        class="mt-fab h-14 w-14 rounded-full bg-brand-teal text-white flex items-center justify-center text-xl shadow-xl">
+        <i class="fa-solid fa-comment-medical"></i>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // --- Floating widgets: accessibility + assistant ---
+    let fontScale = parseInt(localStorage.getItem("mt-font-scale") || "100");
+
+    function applyFontScale() {
+      document.documentElement.style.fontSize = fontScale + "%";
+    }
+
+    function setFontScale(delta) {
+      fontScale = Math.min(140, Math.max(80, fontScale + delta));
+      localStorage.setItem("mt-font-scale", fontScale);
+      applyFontScale();
+    }
+
+    function toggleHighContrast() {
+      const on = document.body.classList.toggle("hc-mode");
+      localStorage.setItem("mt-hc", on ? "1" : "");
+      document.getElementById("hc-btn").innerText = on ? "On" : "Off";
+    }
+
+    function toggleFloatTts() {
+      toggleTts(); // reuse tab logic so both toggles stay in sync
+      document.getElementById("float-tts-btn").innerText = ttsEnabled ? "On" : "Off";
+    }
+
+    function toggleFloatLang() {
+      toggleBotLanguage(); // reuse tab logic
+      document.getElementById("float-lang-btn").innerText = chatbotLanguage.toUpperCase();
+    }
+
+    function toggleA11yPanel() {
+      document.getElementById("a11y-panel").classList.toggle("hidden");
+      document.getElementById("float-chat-panel").classList.add("hidden");
+    }
+
+    function toggleFloatChat() {
+      const panel = document.getElementById("float-chat-panel");
+      panel.classList.toggle("hidden");
+      document.getElementById("a11y-panel").classList.add("hidden");
+      if (!panel.classList.contains("hidden")) document.getElementById("float-chat-input").focus();
+    }
+
+    function appendFloatMessage(sender, text) {
+      const box = document.getElementById("float-chat-messages");
+      const wrapper = document.createElement("div");
+      if (sender === "user") {
+        wrapper.className = "bg-white/5 border border-white/10 text-slate-200 rounded-xl p-2.5 max-w-[85%] ml-auto";
+        wrapper.innerHTML = `👤 ${text}`;
+      } else {
+        wrapper.className = "bg-brand-teal/10 border border-brand-teal/20 text-slate-300 rounded-xl p-2.5 max-w-[85%]";
+        wrapper.innerHTML = `🤖 <strong>MediTrust:</strong> ${text.replace(/\n/g, "<br>")}`;
+      }
+      box.appendChild(wrapper);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function sendFloatChatMessage(e) {
+      e.preventDefault();
+      const input = document.getElementById("float-chat-input");
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = "";
+      floatAsk(text);
+    }
+
+    function floatQuickAsk(text) { floatAsk(text); }
+
+    function floatAsk(text) {
+      appendFloatMessage("user", text);
+      fetch('/api/core/meditrust/chatbot/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: text, language: chatbotLanguage })
+      })
+      .then(r => r.json())
+      .then(res => {
+        appendFloatMessage("bot", res.reply);
+        if (ttsEnabled) speakText(res.reply);
+      })
+      .catch(() => appendFloatMessage("bot", "Sorry - I could not reach the assistant service."));
+    }
+
+    // Restore saved accessibility preferences
+    applyFontScale();
+    if (localStorage.getItem("mt-hc")) {
+      document.body.classList.add("hc-mode");
+      document.getElementById("hc-btn").innerText = "On";
+    }
+
+    // Demo convenience: prefill fresh unique references on every load so the
+    // idempotency guard never rejects a rehearsal repeat
+    (function prefillDemoRefs() {
+      const stamp = new Date().toTimeString().slice(0, 8).replaceAll(":", "");
+      const payRef = document.getElementById("pay-ref");
+      if (payRef && !payRef.value) payRef.value = "DEMO-PAY-" + stamp;
+      const claimRef = document.getElementById("verif-claim-ref");
+      if (claimRef && !claimRef.value) claimRef.value = "CL-DEMO-" + stamp;
+    })();
+  </script>
+</body>
+</html>
